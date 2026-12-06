@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.allplayer.ALLPlayer</id>
+  <name>ALLPlayer</name>
+  <summary>Play movies with subtitles or AI narration</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=https://www.allplayer.com/terms-of-use</project_license>
+  <developer id="com.allplayer"><name>ALLPlayer</name></developer>
+  <launchable type="desktop-id">com.allplayer.ALLPlayer.desktop</launchable>
+  <description>
+    <p>Watch movies, play music and listen to internet radio for free. Choose an audio track, load your own subtitles or search for matching subtitles in the player.</p>
+    <p>The optional AI narrator reads subtitles aloud in time with the dialogue. Generating a narration costs a small fee for the AI server time used to process the subtitles.</p>
+    <p>Adjust brightness, contrast and saturation while watching, or build a playlist of your favorite music.</p>
+  </description>
+  <url type="homepage">https://allplayer.com/</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://allplayer.com/images/screenshots/ALLPlayerMain.png</image>
+      <caption>Main player window</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://allplayer.com/images/screenshots/lang/ALLPlayerAIVoiceOver-en-us.png</image>
+      <caption>AI voice-over options</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://allplayer.com/images/screenshots/lang/ALLPlayer_SubtitleControl-en-us.png</image>
+      <caption>Subtitle settings</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://allplayer.com/images/screenshots/ALLPlayer_Radio.png</image>
+      <caption>Internet radio stations</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://allplayer.com/images/screenshots/ALLPlayer_PlayList.png</image>
+      <caption>Playlist</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-info">intense</content_attribute>
+    <content_attribute id="money-purchasing">intense</content_attribute>
+  </content_rating>
+  <releases><release version="10.0" date="2026-12-06"/></releases>
+</component>

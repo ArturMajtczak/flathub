@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ALLPlayer
+Exec=allplayer %f
+TryExec=allplayer
+Icon=com.allplayer.ALLPlayer
+Terminal=false
+Categories=AudioVideo;Player;
+MimeType=video/mp4;video/x-matroska;video/vnd.avi;video/quicktime;video/x-ms-wmv;video/mp2t;video/mpeg;video/webm;audio/mpeg;audio/flac;audio/vnd.wave;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/mp4;audio/aac;audio/ac3;audio/x-ape;audio/x-mpegurl;application/vnd.apple.mpegurl;audio/x-scpls;
