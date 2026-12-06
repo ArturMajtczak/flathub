@@ -8,9 +8,16 @@
   <developer id="com.allplayer"><name>ALLPlayer</name></developer>
   <launchable type="desktop-id">com.allplayer.ALLPlayer.desktop</launchable>
   <description>
-    <p>Watch movies, play music and listen to internet radio for free. Choose an audio track, load your own subtitles or search for matching subtitles in the player.</p>
-    <p>The optional AI narrator reads subtitles aloud in time with the dialogue. Generating a narration costs a small fee for the AI server time used to process the subtitles.</p>
-    <p>Adjust brightness, contrast and saturation while watching, or build a playlist of your favorite music.</p>
+    <p>ALLPlayer is a multimedia player that lets you watch movies in any format (mkv, mp4, avi, mp3...), listen to music or tune in to internet radio.</p>
+    <p>ALLPlayer media player supports watching video movies with subtitles or with an AI narrator that reads them aloud in time with the dialogue.</p>
+    <p>Create your own voice-over</p>
+    <p>Watch movies with a voice-over in your chosen language or create a professional version of your own recording in another language.</p>
+    <p>You can use your own voice in any supported language for a film, course, presentation, advertising campaign or any other project.</p>
+    <p>Watching movies, playing music and listening to internet radio are completely free. ALLPlayer has no spyware, shows no ads and does not track users. The only paid feature is optional AI narration: a small fee covers the AI server time needed to turn your subtitles into a voice-over.</p>
+    <p>Subtitles, picture and sound</p>
+    <p>Play movies in popular formats such as MP4, MKV and more. Choose an audio track, load your own subtitles or search for matching subtitles right in the player. You can also adjust brightness, contrast and saturation as you watch.</p>
+    <p>Music and radio</p>
+    <p>Build a playlist of your favorite tracks. When you feel like listening to the radio, pick an internet station and tune in directly in ALLPlayer.</p>
   </description>
   <url type="homepage">https://allplayer.com/</url>
   <screenshots>
