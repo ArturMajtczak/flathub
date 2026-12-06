@@ -1,0 +1,122 @@
+--- a/src/events/SDL_mouse_c.h
++++ b/src/events/SDL_mouse_c.h
+@@ -144,6 +144,14 @@
+     bool enable_relative_system_scale;
+     Uint32 double_click_time;
+     int double_click_radius;
++    bool hit_test_drag_click_pending;
++    Uint64 hit_test_drag_click_timestamp;
++    SDL_WindowID hit_test_drag_click_windowID;
++    SDL_MouseID hit_test_drag_click_mouseID;
++    float hit_test_drag_click_x;
++    float hit_test_drag_click_y;
++    double hit_test_drag_click_motion_x;
++    double hit_test_drag_click_motion_y;
+     bool touch_mouse_events;
+     bool mouse_touch_events;
+     bool pen_mouse_events;
+@@ -216,6 +224,9 @@
+ // Send a mouse button event with a click count
+ extern void SDL_SendMouseButtonClicks(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, Uint8 button, bool down, int clicks);
+ 
++// Record native draggable presses and consume a matching second press.
++extern bool SDL_TriggerHitTestDragDoubleClick(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, float x, float y);
++
+ // Send a mouse wheel event
+ extern void SDL_SendMouseWheel(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, float x, float y, SDL_MouseWheelDirection direction);
+ 
+--- a/src/events/SDL_mouse.c
++++ b/src/events/SDL_mouse.c
+@@ -1020,6 +1020,45 @@
+     }
+ }
+ 
++bool SDL_TriggerHitTestDragDoubleClick(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, float x, float y)
++{
++    SDL_Mouse *mouse = SDL_GetMouse();
++    const Uint64 now = timestamp ? timestamp : SDL_GetTicksNS();
++    bool double_click = false;
++
++    if (!window || (window->flags & (SDL_WINDOW_MODAL | SDL_WINDOW_POPUP_MENU | SDL_WINDOW_TOOLTIP))) {
++        mouse->hit_test_drag_click_pending = false;
++        return false;
++    }
++
++    if (mouse->hit_test_drag_click_pending &&
++        mouse->hit_test_drag_click_windowID == window->id &&
++        mouse->hit_test_drag_click_mouseID == mouseID &&
++        now >= mouse->hit_test_drag_click_timestamp &&
++        (now - mouse->hit_test_drag_click_timestamp) < SDL_MS_TO_NS(mouse->double_click_time) &&
++        SDL_fabs((double)x - mouse->hit_test_drag_click_x) <= mouse->double_click_radius &&
++        SDL_fabs((double)y - mouse->hit_test_drag_click_y) <= mouse->double_click_radius &&
++        SDL_fabs(mouse->click_motion_x - mouse->hit_test_drag_click_motion_x) <= mouse->double_click_radius &&
++        SDL_fabs(mouse->click_motion_y - mouse->hit_test_drag_click_motion_y) <= mouse->double_click_radius) {
++        double_click = true;
++    }
++
++    if (double_click) {
++        mouse->hit_test_drag_click_pending = false;
++        return true;
++    }
++
++    mouse->hit_test_drag_click_pending = true;
++    mouse->hit_test_drag_click_timestamp = now;
++    mouse->hit_test_drag_click_windowID = window->id;
++    mouse->hit_test_drag_click_mouseID = mouseID;
++    mouse->hit_test_drag_click_x = x;
++    mouse->hit_test_drag_click_y = y;
++    mouse->hit_test_drag_click_motion_x = mouse->click_motion_x;
++    mouse->hit_test_drag_click_motion_y = mouse->click_motion_y;
++    return false;
++}
++
+ void SDL_SendMouseButtonClicks(Uint64 timestamp, SDL_Window *window, SDL_MouseID mouseID, Uint8 button, bool down, int clicks)
+ {
+     clicks = SDL_max(clicks, 0);
+--- a/src/video/x11/SDL_x11events.c
++++ b/src/video/x11/SDL_x11events.c
+@@ -1180,6 +1180,11 @@
+             button -= (8 - SDL_BUTTON_X1);
+         }
+         if (button == Button1) {
++            if (windowdata->hit_test_result == SDL_HITTEST_DRAGGABLE &&
++                SDL_TriggerHitTestDragDoubleClick(timestamp, window, mouseID, x, y)) {
++                SDL_SendMouseButtonClicks(timestamp, window, mouseID, SDL_BUTTON_LEFT, true, 2);
++                return; // preserve the second click for the application instead of starting a window move.
++            }
+             if (X11_TriggerHitTestAction(_this, windowdata, x, y)) {
+                 SDL_SendWindowEvent(window, SDL_EVENT_WINDOW_HIT_TEST, 0, 0);
+                 return; // don't pass this event on to app.
+--- a/src/video/x11/SDL_x11xinput2.c
++++ b/src/video/x11/SDL_x11xinput2.c
+@@ -701,7 +701,13 @@
+                 break;
+             }
+ 
++            if (button == Button1 && windowdata->window->hit_test &&
++                xev->deviceid != videodata->xinput_master_pointer_device) {
++                break; // ALLPLAYER: native hit-test uses master press/release only.
++            }
++
+             if (down) {
++                X11_ProcessHitTest(_this, windowdata, (float)xev->event_x, (float)xev->event_y, true);
+                 X11_HandleButtonPress(_this, windowdata, (SDL_MouseID)xev->sourceid, button,
+                                       (float)xev->event_x, (float)xev->event_y, xev->time, xev->serial);
+             } else {
+--- a/src/video/wayland/SDL_waylandevents.c
++++ b/src/video/wayland/SDL_waylandevents.c
+@@ -1003,6 +1003,14 @@
+             Wayland_UpdateImplicitGrabSerial(seat, serial);
+             seat->pointer.buttons_pressed |= SDL_BUTTON_MASK(sdl_button);
+ 
++            if (sdl_button == SDL_BUTTON_LEFT &&
++                window->hit_test_result == SDL_HITTEST_DRAGGABLE &&
++                SDL_TriggerHitTestDragDoubleClick(nsTimestamp, window->sdlwindow, seat->pointer.sdl_id,
++                                                 seat->pointer.last_motion.x, seat->pointer.last_motion.y)) {
++                SDL_SendMouseButtonClicks(nsTimestamp, window->sdlwindow, seat->pointer.sdl_id,
++                                         SDL_BUTTON_LEFT, true, 2);
++                return; // preserve the second click for the application.
++            }
+             if (sdl_button == SDL_BUTTON_LEFT && Wayland_ProcessHitTest(seat, seat->last_implicit_grab_serial)) {
+                 return; // don't pass this event on to app.
+             }
