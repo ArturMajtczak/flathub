@@ -1,0 +1,68 @@
+app-id: com.allplayer.ALLPlayer
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: allplayer
+
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --share=network
+  - --device=dri
+  - --filesystem=xdg-videos:ro
+
+modules:
+  - name: allplayer
+    only-arches: [x86_64]
+    buildsystem: simple
+    build-options:
+      no-debuginfo: true
+      strip: false
+    sources:
+      - type: file
+        url: https://allplayer.com/Download/allplayerx_10.0-debian13+2_amd64.deb
+        sha256: 42f858f21aed1bef8ffa70bb9af5bd50289e81d218aeb74f6aa894b85d7bf09d
+        dest-filename: allplayerx_10.0-debian13+2_amd64.deb
+      - type: file
+        path: com.allplayer.ALLPlayer.desktop
+      - type: file
+        path: com.allplayer.ALLPlayer.metainfo.xml
+      - type: file
+        path: com.allplayer.ALLPlayer.png
+    build-commands:
+      - |
+        set -eu
+        ar x allplayerx_10.0-debian13+2_amd64.deb data.tar.xz
+        tar -xJf data.tar.xz ./usr/lib/allplayerx
+        install -d "$FLATPAK_DEST/lib" "$FLATPAK_DEST/bin"
+        mv usr/lib/allplayerx "$FLATPAK_DEST/lib/player"
+
+      - |
+        set -eu
+        cat > "$FLATPAK_DEST/bin/allplayer" <<'EOF'
+        #!/bin/sh
+        set -eu
+        if [ "$#" -eq 1 ]; then
+            case "$1" in -*) ;; *) set -- --media "$1" ;; esac
+        fi
+        export ALLPLAYER_DESKTOP_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
+        exec /app/lib/player/ALLPlayerX.sh --font /usr/share/fonts/dejavu/DejaVuSans.ttf "$@"
+        EOF
+        cat > "$FLATPAK_DEST/bin/zenity" <<'EOF'
+        #!/bin/sh
+        export LD_LIBRARY_PATH="${ALLPLAYER_DESKTOP_LIBRARY_PATH:-}"
+        exec /usr/bin/zenity "$@"
+        EOF
+        chmod 755 "$FLATPAK_DEST/bin/allplayer" "$FLATPAK_DEST/bin/zenity"
+
+      - |
+        set -eu
+        id=com.allplayer.ALLPlayer
+        share="$FLATPAK_DEST/share"
+        install -Dm644 "$id.desktop" "$share/applications/$id.desktop"
+        install -Dm644 "$id.metainfo.xml" "$share/metainfo/$id.metainfo.xml"
+        install -Dm644 "$id.png" "$share/icons/hicolor/256x256/apps/$id.png"
+        install -d "$share/licenses/$id"
+        cp -a "$FLATPAK_DEST/lib/player/share/licenses/." "$share/licenses/$id/"
